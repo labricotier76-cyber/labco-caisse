@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>SAS LABCO — Saisie Caisse</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0D1B2A;
+    --navy-mid: #1B2E45;
+    --navy-light: #243B55;
+    --gold: #F0A500;
+    --gold-light: #FFD166;
+    --gold-pale: #FFF3CC;
+    --teal: #00B4A6;
+    --teal-light: #E0F7F5;
+    --rose: #FF6B6B;
+    --rose-light: #FFE8E8;
+    --green: #06D6A0;
+    --green-light: #E0FFF6;
+    --slate: #8B9DB5;
+    --slate-light: #EEF2F7;
+    --white: #FFFFFF;
+    --surface: #F7F9FC;
+    --border: #DDE3EC;
+    --text: #1A2B3C;
+    --text-soft: #5A7085;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 4px 24px rgba(13,27,42,0.10);
+    --shadow-lg: 0 12px 40px rgba(13,27,42,0.18);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--surface);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-mid) 60%, var(--navy-light) 100%);
+    padding: 28px 20px 24px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 4px 20px rgba(13,27,42,0.25);
+  }
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .logo-block { display: flex; flex-direction: column; }
+  .logo-name {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--white);
+    letter-spacing: 0.5px;
+    line-height: 1;
+  }
+  .logo-sub {
+    font-size: 11px;
+    color: var(--gold);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 4px;
+    font-weight: 500;
+  }
+  .user-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,255,255,0.10);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 30px;
+    padding: 7px 14px 7px 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .user-badge:hover { background: rgba(255,255,255,0.16); }
+  .user-avatar {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 13px; color: var(--navy);
+  }
+  .user-avatar.alan { background: var(--gold); }
+  .user-avatar.steve { background: var(--teal); }
+  .user-name { font-size: 13px; color: var(--white); font-weight: 500; }
+
+  /* Date selector */
+  .date-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+  }
+  .date-bar-icon { font-size: 18px; }
+  .date-bar-label { font-size: 11px; color: var(--slate); letter-spacing: 1px; text-transform: uppercase; }
+  .date-bar-value { font-size: 15px; font-weight: 600; color: var(--white); }
+  .date-input-hidden {
+    position: absolute; opacity: 0; width: 0; height: 0;
+  }
+  .date-change-btn {
+    margin-left: auto;
+    background: var(--gold);
+    color: var(--navy);
+    border: none;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  /* USER SWITCHER MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(13,27,42,0.7);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--white);
+    border-radius: 24px;
+    padding: 28px;
+    width: 100%;
+    max-width: 320px;
+    box-shadow: var(--shadow-lg);
+  }
+  .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 8px; color: var(--navy); }
+  .modal-sub { font-size: 13px; color: var(--text-soft); margin-bottom: 20px; }
+  .user-option {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 16px;
+    border-radius: var(--radius-sm);
+    border: 2px solid var(--border);
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .user-option:hover { border-color: var(--gold); background: var(--gold-pale); }
+  .user-option.selected { border-color: var(--gold); background: var(--gold-pale); }
+  .user-option-avatar {
+    width: 44px; height: 44px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 16px;
+  }
+  .user-option-avatar.alan { background: var(--gold); color: var(--navy); }
+  .user-option-avatar.steve { background: var(--teal); color: var(--white); }
+  .user-option-info { flex: 1; }
+  .user-option-name { font-weight: 600; font-size: 15px; color: var(--text); }
+  .user-option-role { font-size: 12px; color: var(--text-soft); }
+  .modal-confirm {
+    width: 100%; padding: 14px;
+    background: var(--navy);
+    color: var(--white);
+    border: none; border-radius: var(--radius-sm);
+    font-size: 15px; font-weight: 600;
+    cursor: pointer; margin-top: 8px;
+    font-family: 'DM Sans', sans-serif;
+    transition: background 0.2s;
+  }
+  .modal-confirm:hover { background: var(--navy-light); }
+
+  /* MAIN CONTENT */
+  .main { padding: 20px 16px; max-width: 520px; margin: 0 auto; }
+
+  /* SECTION CARD */
+  .section-card {
+    background: var(--white);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .section-title { font-size: 14px; font-weight: 700; color: var(--navy); letter-spacing: 0.3px; }
+  .section-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+
+  /* FIELD */
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field-label {
+    font-size: 11px; font-weight: 600;
+    color: var(--text-soft); letter-spacing: 0.8px; text-transform: uppercase;
+  }
+  .field-input {
+    padding: 12px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 16px;
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    color: var(--text);
+    background: var(--surface);
+    transition: all 0.2s;
+    -webkit-appearance: none;
+  }
+  .field-input:focus {
+    outline: none;
+    border-color: var(--gold);
+    background: var(--white);
+    box-shadow: 0 0 0 3px rgba(240,165,0,0.12);
+  }
+  .field-input::placeholder { color: var(--slate); font-size: 14px; font-family: 'DM Sans', sans-serif; font-weight: 400; }
+
+  /* Row of 2 fields */
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* COMPUTED FIELD */
+  .field-computed {
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 16px;
+    font-family: 'DM Mono', monospace;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .computed-label { font-size: 11px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; font-family: 'DM Sans', sans-serif; }
+
+  /* PHOTO UPLOAD */
+  .photo-upload-area {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius-sm);
+    padding: 18px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .photo-upload-area:hover, .photo-upload-area.dragover {
+    border-color: var(--gold);
+    background: var(--gold-pale);
+  }
+  .photo-upload-area input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer;
+  }
+  .photo-upload-icon { font-size: 28px; margin-bottom: 6px; }
+  .photo-upload-text { font-size: 13px; color: var(--text-soft); }
+  .photo-upload-sub { font-size: 11px; color: var(--slate); margin-top: 3px; }
+  .photo-preview-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .photo-thumb {
+    aspect-ratio: 1; border-radius: 8px; overflow: hidden;
+    position: relative; background: var(--slate-light);
+  }
+  .photo-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .photo-thumb-remove {
+    position: absolute; top: 4px; right: 4px;
+    background: rgba(0,0,0,0.6); color: white;
+    border: none; border-radius: 50%;
+    width: 22px; height: 22px;
+    font-size: 12px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .photo-count-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: var(--teal-light); color: var(--teal);
+    font-size: 11px; font-weight: 600;
+    padding: 3px 8px; border-radius: 20px;
+    margin-top: 6px;
+  }
+
+  /* TOTAL JOUR */
+  .total-jour-card {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow-lg);
+  }
+  .total-jour-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--gold); margin-bottom: 8px;
+  }
+  .total-jour-amount {
+    font-size: 38px; font-weight: 700;
+    font-family: 'DM Mono', monospace;
+    color: var(--white); line-height: 1;
+  }
+  .total-jour-breakdown {
+    display: flex; gap: 16px; margin-top: 14px; flex-wrap: wrap;
+  }
+  .breakdown-item { display: flex; flex-direction: column; gap: 2px; }
+  .breakdown-item-label { font-size: 10px; color: var(--slate); text-transform: uppercase; letter-spacing: 0.8px; }
+  .breakdown-item-value { font-size: 14px; font-weight: 600; color: var(--white); font-family: 'DM Mono', monospace; }
+
+  /* SUBMIT */
+  .submit-btn {
+    width: 100%;
+    padding: 18px;
+    background: var(--gold);
+    color: var(--navy);
+    border: none;
+    border-radius: var(--radius);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    letter-spacing: 0.3px;
+    transition: all 0.2s;
+    box-shadow: 0 4px 16px rgba(240,165,0,0.35);
+    margin-bottom: 12px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .submit-btn:hover { background: var(--gold-light); box-shadow: 0 6px 24px rgba(240,165,0,0.45); transform: translateY(-1px); }
+  .submit-btn:active { transform: translateY(0); }
+
+  /* SUCCESS TOAST */
+  .toast {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--navy);
+    color: var(--white);
+    padding: 14px 24px;
+    border-radius: 50px;
+    font-size: 14px; font-weight: 500;
+    box-shadow: var(--shadow-lg);
+    z-index: 300;
+    transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    white-space: nowrap;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* COLOR THEMES PER SECTION */
+  .s-especes .section-icon { background: #FFF3CC; }
+  .s-cheques .section-icon { background: #E0F0FF; }
+  .s-cb .section-icon { background: #E0FFF6; }
+  .s-tickets .section-icon { background: #FFE8F5; }
+  .s-cigarette .section-icon { background: #F0E8FF; }
+  .s-detail .section-icon { background: #FFF0E0; }
+  .s-photos .section-icon { background: #E8F5FF; }
+
+  .computed-especes { background: #FFF8E0; color: var(--navy); }
+  .computed-cheques { background: #E0F0FF; color: var(--navy); }
+  .computed-cb { background: #E0FFF6; color: var(--navy); }
+  .computed-tickets { background: #FFE8F5; color: var(--navy); }
+
+  /* HISTORY SECTION */
+  .history-toggle {
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px; padding: 14px;
+    background: var(--slate-light);
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-size: 13px; font-weight: 600; color: var(--text-soft);
+    margin-bottom: 16px;
+    border: none; width: 100%;
+    font-family: 'DM Sans', sans-serif;
+    transition: background 0.2s;
+  }
+  .history-toggle:hover { background: var(--border); }
+
+  .history-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 16px;
+    display: none;
+  }
+  .history-card.open { display: block; }
+  .history-item {
+    display: flex; align-items: center;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+  }
+  .history-item:last-child { border-bottom: none; }
+  .history-date {
+    font-size: 13px; font-weight: 600; color: var(--navy);
+    font-family: 'DM Mono', monospace; min-width: 70px;
+  }
+  .history-user {
+    width: 26px; height: 26px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; flex-shrink: 0;
+  }
+  .history-user.alan { background: var(--gold); color: var(--navy); }
+  .history-user.steve { background: var(--teal); color: var(--white); }
+  .history-amount { font-size: 14px; font-weight: 600; font-family: 'DM Mono', monospace; margin-left: auto; color: var(--navy); }
+  .history-photos-badge {
+    font-size: 10px; color: var(--teal); background: var(--teal-light);
+    padding: 2px 7px; border-radius: 10px; font-weight: 600;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 380px) {
+    .total-jour-amount { font-size: 30px; }
+    .field-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- USER MODAL -->
+<div class="modal-overlay open" id="userModal">
+  <div class="modal">
+    <div class="modal-title">Bonjour 👋</div>
+    <div class="modal-sub">Qui saisit les données aujourd'hui ?</div>
+    <div class="user-option selected" id="opt-alan" onclick="selectUser('alan')">
+      <div class="user-option-avatar alan">A</div>
+      <div class="user-option-info">
+        <div class="user-option-name">Alan</div>
+        <div class="user-option-role">Gérant</div>
+      </div>
+      <span id="check-alan">✓</span>
+    </div>
+    <div class="user-option" id="opt-steve" onclick="selectUser('steve')">
+      <div class="user-option-avatar steve">S</div>
+      <div class="user-option-info">
+        <div class="user-option-name">Steve</div>
+        <div class="user-option-role">Associé</div>
+      </div>
+      <span id="check-steve" style="display:none">✓</span>
+    </div>
+    <button class="modal-confirm" onclick="confirmUser()">Continuer →</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">✅ Données enregistrées avec succès !</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-top">
+    <div class="logo-block">
+      <div class="logo-name">SAS LABCO</div>
+      <div class="logo-sub">Suivi de caisse 2026</div>
+    </div>
+    <div class="user-badge" onclick="document.getElementById('userModal').classList.add('open')">
+      <div class="user-avatar alan" id="headerAvatar">A</div>
+      <div class="user-name" id="headerName">Alan</div>
+    </div>
+  </div>
+  <div class="date-bar" onclick="document.getElementById('dateInput').showPicker ? document.getElementById('dateInput').showPicker() : document.getElementById('dateInput').click()">
+    <span class="date-bar-icon">📅</span>
+    <div>
+      <div class="date-bar-label">Date de saisie</div>
+      <div class="date-bar-value" id="dateDisplay">Chargement...</div>
+    </div>
+    <button class="date-change-btn">Changer</button>
+    <input type="date" id="dateInput" class="date-input-hidden" onchange="updateDate(this.value)">
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- TOTAL JOUR -->
+  <div class="total-jour-card">
+    <div class="total-jour-label">💰 Total du jour (CA)</div>
+    <div class="total-jour-amount" id="totalJourDisplay">0,00 €</div>
+    <div class="total-jour-breakdown">
+      <div class="breakdown-item">
+        <div class="breakdown-item-label">Espèces</div>
+        <div class="breakdown-item-value" id="bd-especes">0,00 €</div>
+      </div>
+      <div class="breakdown-item">
+        <div class="breakdown-item-label">Chèques</div>
+        <div class="breakdown-item-value" id="bd-cheques">0,00 €</div>
+      </div>
+      <div class="breakdown-item">
+        <div class="breakdown-item-label">CB</div>
+        <div class="breakdown-item-value" id="bd-cb">0,00 €</div>
+      </div>
+      <div class="breakdown-item">
+        <div class="breakdown-item-label">Tickets</div>
+        <div class="breakdown-item-value" id="bd-tickets">0,00 €</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAISSE ESPÈCES -->
+  <div class="section-card s-especes">
+    <div class="section-header">
+      <div class="section-icon">💵</div>
+      <div class="section-title">CAISSE ESPÈCES</div>
+    </div>
+    <div class="section-body">
+      <div class="field-row">
+        <div class="field">
+          <div class="field-label">Recettes</div>
+          <input type="number" step="0.01" class="field-input" id="esp_recettes" placeholder="0,00" oninput="updateTotals()">
+        </div>
+        <div class="field">
+          <div class="field-label">Apports</div>
+          <input type="number" step="0.01" class="field-input" id="esp_apports" placeholder="0,00" oninput="updateTotals()">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <div class="field-label">Dépôts</div>
+          <input type="number" step="0.01" class="field-input" id="esp_depots" placeholder="0,00" oninput="updateTotals()">
+        </div>
+        <div class="field">
+          <div class="field-label">Dépenses</div>
+          <input type="number" step="0.01" class="field-input" id="esp_depenses" placeholder="0,00" oninput="updateTotals()">
+        </div>
+      </div>
+      <div class="field-computed computed-especes">
+        <span class="computed-label">Solde espèces</span>
+        <span id="solde_especes" style="font-family:'DM Mono',monospace;font-weight:700">0,00 €</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAISSE CHÈQUES -->
+  <div class="section-card s-cheques">
+    <div class="section-header">
+      <div class="section-icon">📝</div>
+      <div class="section-title">CAISSE CHÈQUES</div>
+    </div>
+    <div class="section-body">
+      <div class="field-row">
+        <div class="field">
+          <div class="field-label">Recettes</div>
+          <input type="number" step="0.01" class="field-input" id="cheq_recettes" placeholder="0,00" oninput="updateTotals()">
+        </div>
+        <div class="field">
+          <div class="field-label">Dépôts</div>
+          <input type="number" step="0.01" class="field-input" id="cheq_depots" placeholder="0,00" oninput="updateTotals()">
+        </div>
+      </div>
+      <div class="field-computed computed-cheques">
+        <span class="computed-label">Solde chèques</span>
+        <span id="solde_cheques" style="font-family:'DM Mono',monospace;font-weight:700">0,00 €</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARTES BANCAIRES -->
+  <div class="section-card s-cb">
+    <div class="section-header">
+      <div class="section-icon">💳</div>
+      <div class="section-title">CARTES BANCAIRES</div>
+    </div>
+    <div class="section-body">
+      <div class="field-row">
+        <div class="field">
+          <div class="field-label">Recettes CB</div>
+          <input type="number" step="0.01" class="field-input" id="cb_recettes" placeholder="0,00" oninput="updateTotals()">
+        </div>
+        <div class="field">
+          <div class="field-label">Dépôts CB</div>
+          <input type="number" step="0.01" class="field-input" id="cb_depots" placeholder="0,00" oninput="updateTotals()">
+        </div>
+      </div>
+      <div class="field-computed computed-cb">
+        <span class="computed-label">Solde CB</span>
+        <span id="solde_cb" style="font-family:'DM Mono',monospace;font-weight:700">0,00 €</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TICKETS RESTAURANT -->
+  <div class="section-card s-tickets">
+    <div class="section-header">
+      <div class="section-icon">🎫</div>
+      <div class="section-title">TICKETS RESTAURANT</div>
+    </div>
+    <div class="section-body">
+      <div class="field-row">
+        <div class="field">
+          <div class="field-label">Recettes TR</div>
+          <input type="number" step="0.01" class="field-input" id="tr_recettes" placeholder="0,00" oninput="updateTotals()">
+        </div>
+        <div class="field">
+          <div class="field-label">Dépôts TR</div>
+          <input type="number" step="0.01" class="field-input" id="tr_depots" placeholder="0,00" oninput="updateTotals()">
+        </div>
+      </div>
+      <div class="field-computed computed-tickets">
+        <span class="computed-label">Solde TR</span>
+        <span id="solde_tr" style="font-family:'DM Mono',monospace;font-weight:700">0,00 €</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CA CIGARETTE -->
+  <div class="section-card s-cigarette">
+    <div class="section-header">
+      <div class="section-icon">🚬</div>
+      <div class="section-title">CA CIGARETTE</div>
+    </div>
+    <div class="section-body">
+      <div class="field">
+        <div class="field-label">CA Cigarette du jour</div>
+        <input type="number" step="0.01" class="field-input" id="ca_cigarette" placeholder="0,00" oninput="updateTotals()">
+      </div>
+    </div>
+  </div>
+
+  <!-- DÉTAIL COUPURES / RESTAURATION -->
+  <div class="section-card s-detail">
+    <div class="section-header">
+      <div class="section-icon">🔢</div>
+      <div class="section-title">DÉTAIL & RESTAURATION</div>
+    </div>
+    <div class="section-body">
+      <div class="field-row">
+        <div class="field">
+          <div class="field-label">Coupures 10 €</div>
+          <input type="number" step="1" class="field-input" id="d_10" placeholder="0" oninput="updateTotals()">
+        </div>
+        <div class="field">
+          <div class="field-label">Coupures 20 €</div>
+          <input type="number" step="1" class="field-input" id="d_20" placeholder="0" oninput="updateTotals()">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <div class="field-label">S/Restauration</div>
+          <input type="number" step="0.01" class="field-input" id="d_srestaur" placeholder="0,00">
+        </div>
+        <div class="field">
+          <div class="field-label">Offert</div>
+          <input type="number" step="0.01" class="field-input" id="d_offert" placeholder="0,00">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHOTOS -->
+  <div class="section-card s-photos">
+    <div class="section-header">
+      <div class="section-icon">📸</div>
+      <div class="section-title">PHOTOS JUSTIFICATIFS</div>
+    </div>
+    <div class="section-body">
+
+      <!-- Ticket CB -->
+      <div class="field">
+        <div class="field-label">📄 Ticket(s) CB</div>
+        <div class="photo-upload-area" id="area-cb">
+          <input type="file" accept="image/*" capture="environment" multiple onchange="handlePhotos(this, 'cb')">
+          <div class="photo-upload-icon">📷</div>
+          <div class="photo-upload-text">Appuyer pour photographier ou choisir</div>
+          <div class="photo-upload-sub">Ticket(s) de carte bancaire</div>
+        </div>
+        <div class="photo-preview-grid" id="preview-cb"></div>
+        <div id="count-cb"></div>
+      </div>
+
+      <!-- Ticket clôture Z CashPad -->
+      <div class="field">
+        <div class="field-label">🖨️ Ticket Clôture Z — CashPad</div>
+        <div class="photo-upload-area" id="area-cashpad">
+          <input type="file" accept="image/*" capture="environment" multiple onchange="handlePhotos(this, 'cashpad')">
+          <div class="photo-upload-icon">📷</div>
+          <div class="photo-upload-text">Appuyer pour photographier ou choisir</div>
+          <div class="photo-upload-sub">Ticket de clôture Z de votre caisse CashPad</div>
+        </div>
+        <div class="photo-preview-grid" id="preview-cashpad"></div>
+        <div id="count-cashpad"></div>
+      </div>
+
+      <!-- Autres -->
+      <div class="field">
+        <div class="field-label">📎 Autres justificatifs</div>
+        <div class="photo-upload-area" id="area-autres">
+          <input type="file" accept="image/*" capture="environment" multiple onchange="handlePhotos(this, 'autres')">
+          <div class="photo-upload-icon">📷</div>
+          <div class="photo-upload-text">Appuyer pour photographier ou choisir</div>
+          <div class="photo-upload-sub">Tickets, reçus, bons de livraison...</div>
+        </div>
+        <div class="photo-preview-grid" id="preview-autres"></div>
+        <div id="count-autres"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SUBMIT -->
+  <button class="submit-btn" onclick="submitForm()">
+    <span>✅</span> Enregistrer la journée
+  </button>
+
+  <!-- HISTORIQUE -->
+  <button class="history-toggle" onclick="toggleHistory()">
+    📋 Voir l'historique des saisies <span id="histToggleIcon">▼</span>
+  </button>
+  <div class="history-card" id="historyCard">
+    <div id="historyList">
+      <div style="padding:20px;text-align:center;color:var(--text-soft);font-size:13px">Aucune saisie enregistrée pour le moment.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ---- CONFIG GOOGLE SHEETS ----
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxkZKuvx8LnEclmtw1-qbYF4iU2knLFyp9MF_R30AjlEH1TGZyrSivbmuzit4J5XBnB/exec';
+
+  // ---- STATE ----
+  let currentUser = 'alan';
+  let selectedUserTemp = 'alan';
+  let entries = JSON.parse(localStorage.getItem('labco_entries') || '[]');
+
+  // ---- DATE ----
+  function getTodayStr() {
+    const d = new Date();
+    return d.toISOString().split('T')[0];
+  }
+  function formatDateFR(dateStr) {
+    const [y, m, d] = dateStr.split('-');
+    const months = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+    return `${parseInt(d)} ${months[parseInt(m)-1]} ${y}`;
+  }
+  let currentDate = getTodayStr();
+  document.getElementById('dateInput').value = currentDate;
+  document.getElementById('dateDisplay').textContent = formatDateFR(currentDate);
+
+  function updateDate(val) {
+    currentDate = val;
+    document.getElementById('dateDisplay').textContent = formatDateFR(val);
+  }
+
+  // ---- USER ----
+  function selectUser(u) {
+    selectedUserTemp = u;
+    document.getElementById('opt-alan').classList.toggle('selected', u === 'alan');
+    document.getElementById('opt-steve').classList.toggle('selected', u === 'steve');
+    document.getElementById('check-alan').style.display = u === 'alan' ? '' : 'none';
+    document.getElementById('check-steve').style.display = u === 'steve' ? '' : 'none';
+  }
+  function confirmUser() {
+    currentUser = selectedUserTemp;
+    document.getElementById('userModal').classList.remove('open');
+    const av = document.getElementById('headerAvatar');
+    av.textContent = currentUser === 'alan' ? 'A' : 'S';
+    av.className = 'user-avatar ' + currentUser;
+    document.getElementById('headerName').textContent = currentUser === 'alan' ? 'Alan' : 'Steve';
+  }
+
+  // ---- NUMBERS ----
+  function v(id) { return parseFloat(document.getElementById(id).value) || 0; }
+  function fmt(n) { return n.toLocaleString('fr-FR', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' €'; }
+
+  function updateTotals() {
+    const espRec = v('esp_recettes');
+    const espSolde = espRec + v('esp_apports') - v('esp_depots') - v('esp_depenses');
+    document.getElementById('solde_especes').textContent = fmt(espSolde);
+
+    const cheqSolde = v('cheq_recettes') - v('cheq_depots');
+    document.getElementById('solde_cheques').textContent = fmt(cheqSolde);
+
+    const cbSolde = v('cb_recettes') - v('cb_depots');
+    document.getElementById('solde_cb').textContent = fmt(cbSolde);
+
+    const trSolde = v('tr_recettes') - v('tr_depots');
+    document.getElementById('solde_tr').textContent = fmt(trSolde);
+
+    const total = espRec + v('cheq_recettes') + v('cb_recettes') + v('tr_recettes');
+    document.getElementById('totalJourDisplay').textContent = fmt(total);
+    document.getElementById('bd-especes').textContent = fmt(espRec);
+    document.getElementById('bd-cheques').textContent = fmt(v('cheq_recettes'));
+    document.getElementById('bd-cb').textContent = fmt(v('cb_recettes'));
+    document.getElementById('bd-tickets').textContent = fmt(v('tr_recettes'));
+  }
+
+  // ---- PHOTOS ----
+  const photos = { cb: [], cashpad: [], autres: [] };
+
+  function handlePhotos(input, type) {
+    const files = Array.from(input.files);
+    files.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        photos[type].push({ name: file.name, data: e.target.result });
+        renderPhotos(type);
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderPhotos(type) {
+    const grid = document.getElementById('preview-' + type);
+    const count = document.getElementById('count-' + type);
+    grid.innerHTML = '';
+    photos[type].forEach((p, i) => {
+      const div = document.createElement('div');
+      div.className = 'photo-thumb';
+      div.innerHTML = `<img src="${p.data}" alt=""><button class="photo-thumb-remove" onclick="removePhoto('${type}',${i})">✕</button>`;
+      grid.appendChild(div);
+    });
+    if (photos[type].length > 0) {
+      count.innerHTML = `<div class="photo-count-badge">📷 ${photos[type].length} photo${photos[type].length>1?'s':''} ajoutée${photos[type].length>1?'s':''}</div>`;
+    } else {
+      count.innerHTML = '';
+    }
+  }
+
+  function removePhoto(type, idx) {
+    photos[type].splice(idx, 1);
+    renderPhotos(type);
+  }
+
+  // ---- SUBMIT ----
+  async function submitForm() {
+    const btn = document.querySelector('.submit-btn');
+    btn.innerHTML = '<span>⏳</span> Envoi en cours...';
+    btn.disabled = true;
+    btn.style.opacity = '0.7';
+
+    const [year, month, day] = currentDate.split('-');
+    const monthNames = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+    const moisNom = monthNames[parseInt(month) - 1];
+
+    const entry = {
+      date: currentDate,
+      jour: parseInt(day),
+      mois: moisNom,
+      user: currentUser,
+      esp_recettes: v('esp_recettes'), esp_apports: v('esp_apports'),
+      esp_depots: v('esp_depots'), esp_depenses: v('esp_depenses'),
+      cheq_recettes: v('cheq_recettes'), cheq_depots: v('cheq_depots'),
+      cb_recettes: v('cb_recettes'), cb_depots: v('cb_depots'),
+      tr_recettes: v('tr_recettes'), tr_depots: v('tr_depots'),
+      ca_cigarette: v('ca_cigarette'),
+      d_10: v('d_10'), d_20: v('d_20'),
+      d_srestaur: v('d_srestaur'), d_offert: v('d_offert'),
+      total: v('esp_recettes') + v('cheq_recettes') + v('cb_recettes') + v('tr_recettes'),
+      photos_cb: photos.cb.length,
+      photos_cashpad: photos.cashpad.length,
+      photos_autres: photos.autres.length,
+      timestamp: new Date().toLocaleString('fr-FR')
+    };
+
+    // Save locally always
+    entries = entries.filter(e => e.date !== currentDate);
+    entries.unshift(entry);
+    entries = entries.slice(0, 100);
+    localStorage.setItem('labco_entries', JSON.stringify(entries));
+
+    // Send to Google Sheets
+    try {
+      await fetch(SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(entry)
+      });
+      showToast('✅ Données envoyées dans Google Sheets !');
+    } catch(err) {
+      showToast('⚠️ Sauvegardé localement (vérifiez votre connexion)');
+    }
+
+    btn.innerHTML = '<span>✅</span> Enregistrer la journée';
+    btn.disabled = false;
+    btn.style.opacity = '1';
+    renderHistory();
+    generateCSVRow(entry);
+  }
+
+  function generateCSVRow(entry) {
+    // This generates a line ready to paste into Google Sheets
+    const row = [
+      formatDateFR(entry.date),
+      entry.esp_recettes, entry.esp_apports, entry.esp_depots, entry.esp_depenses,
+      '', // solde espèces (formula in Sheets)
+      entry.cheq_recettes, entry.cheq_depots,
+      '', // solde chèques
+      entry.cb_recettes, entry.cb_depots,
+      '', // solde CB
+      entry.tr_recettes, entry.tr_depots,
+      '', // solde TR
+      entry.total, // total jour
+      entry.d_10, entry.d_20, entry.d_srestaur,
+      entry.ca_cigarette, entry.d_offert
+    ].map(v => v === '' ? '' : String(v).replace('.', ',')).join('\t');
+
+    // Store for display
+    localStorage.setItem('labco_last_csv', row);
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg || '✅ Données enregistrées !';
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3500);
+  }
+
+  // ---- HISTORY ----
+  function toggleHistory() {
+    const card = document.getElementById('historyCard');
+    const icon = document.getElementById('histToggleIcon');
+    const isOpen = card.classList.toggle('open');
+    icon.textContent = isOpen ? '▲' : '▼';
+    if (isOpen) renderHistory();
+  }
+
+  function renderHistory() {
+    const list = document.getElementById('historyList');
+    if (entries.length === 0) {
+      list.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-soft);font-size:13px">Aucune saisie enregistrée.</div>';
+      return;
+    }
+    list.innerHTML = entries.slice(0, 10).map(e => `
+      <div class="history-item">
+        <div class="history-date">${formatDateFR(e.date).split(' ').slice(0,2).join(' ')}</div>
+        <div class="history-user ${e.user}">${e.user === 'alan' ? 'A' : 'S'}</div>
+        <div style="flex:1;font-size:12px;color:var(--text-soft)">${e.user === 'alan' ? 'Alan' : 'Steve'}</div>
+        ${(e.photos_cb + e.photos_cashpad + e.photos_autres) > 0 ? `<span class="history-photos-badge">📷 ${e.photos_cb + e.photos_cashpad + e.photos_autres}</span>` : ''}
+        <div class="history-amount">${fmt(e.total)}</div>
+      </div>
+    `).join('');
+  }
+
+  // Init
+  updateTotals();
+  renderHistory();
+</script>
+</body>
+</html>
